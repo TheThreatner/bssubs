@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Notes for uni-prelims</title>
+<title>Study Notes for uni prelims</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -928,10 +928,17 @@ async function initApp(){
   }catch(e){
     console.error('IndexedDB unavailable, using embedded data only', e);
   }
-  if(stored.length === 0){
-    const seeded = EMBEDDED_SUBJECTS.map(c => ({...c, id: c.id || (c.title + '_' + c.create_time)}));
-    try{ await dbPutAll(seeded); }catch(e){}
-    stored = seeded;
+  // Merge in any embedded subjects not already stored (e.g. new subjects added
+  // in a later version of this file) without touching anything already there,
+  // including anything imported by the user themselves via the + button.
+  const storedIds = new Set(stored.map(s => s.id));
+  const seededIds = EMBEDDED_SUBJECTS.map(c => c.id || (c.title + '_' + c.create_time));
+  const missing = EMBEDDED_SUBJECTS
+    .map((c, i) => ({...c, id: seededIds[i]}))
+    .filter(c => !storedIds.has(c.id));
+  if(missing.length > 0){
+    try{ await dbPutAll(missing); }catch(e){}
+    stored = stored.concat(missing);
   }
   SUBJECTS = stored;
   SUBJECTS.sort((a,b) => (b.create_time||0) - (a.create_time||0));
